@@ -10,9 +10,7 @@ import io.ktor.client.request.url
 class GetAllProductsApiImpl(private val client: HttpClient) : GetAllProductsApi {
     override suspend fun getAllProducts(): Products {
         val response = client.get {
-            url(PRODUCTS){
-
-            }
+            url(PRODUCTS)
         }
 
         if (response.status.value !in 200..299) {

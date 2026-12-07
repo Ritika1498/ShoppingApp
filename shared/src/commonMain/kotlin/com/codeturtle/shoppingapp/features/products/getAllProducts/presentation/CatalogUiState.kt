@@ -7,4 +7,9 @@ data class CatalogUiState(
     val filteredProducts: List<ProductsItem> = emptyList(),
     val categories: List<String> = emptyList(),
     val selectedCategory: String? = null,
-    val searchQuery: String = "")
+    val searchQuery: String = "",
+    val addedToCartProductIds: Set<Int> = emptySet(),
+    val addingToCartProductIds: Set<Int> = emptySet(),
+    val cartItemCount: Int = 0,
+    val addToCartError: String? = null
+)

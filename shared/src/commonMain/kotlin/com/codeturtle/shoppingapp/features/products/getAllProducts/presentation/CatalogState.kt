@@ -1,6 +1,6 @@
 package com.codeturtle.shoppingapp.features.products.getAllProducts.presentation
 
-import com.codeturtle.shoppingapp.features.products.new_product.domain.model.ProductsItem
+import com.codeturtle.shoppingapp.features.products.getAllProducts.domain.model.ProductsItem
 
 data class CatalogState(
     val isLoading: Boolean = false,

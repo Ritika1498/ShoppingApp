@@ -13,6 +13,7 @@ sealed interface CatalogEvent {
     data object ClearSearch : CatalogEvent
 
     data class ProductClicked(val productId: Long) : CatalogEvent
-    data class AddToCartClicked(val product: ProductsItem) : CatalogEvent
+    data class AddToCartClicked(val productId: Int, val userId: Int) : CatalogEvent
+    data object ClearAddToCartError : CatalogEvent
     data class ToggleFavorite(val productId: Long) : CatalogEvent
 }

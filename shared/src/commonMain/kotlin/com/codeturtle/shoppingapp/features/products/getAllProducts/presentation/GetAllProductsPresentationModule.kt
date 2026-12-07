@@ -4,5 +4,5 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 val getAllProductsPresentationModule = module {
-    viewModel { GetAllProductsViewModel(get()) }
+    viewModel { GetAllProductsViewModel(get(), get(), get()) }
 }

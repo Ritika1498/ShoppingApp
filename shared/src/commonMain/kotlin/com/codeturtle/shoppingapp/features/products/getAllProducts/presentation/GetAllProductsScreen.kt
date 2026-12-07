@@ -18,16 +18,21 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,114 +52,169 @@ private val CatalogAccentColor = Color(0xFFFFC400)
 @Composable
 fun GetAllProductsScreen(
     viewModel: GetAllProductsViewModel = koinViewModel(),
+    cartUserId: Int,
     onProductClick: (Long) -> Unit = {},
-    onAddToCart: (Int) -> Unit = {}
+    onCartClick: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val catalogState by viewModel.catalogState
+    val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(viewModel) {
         viewModel.onEvent(CatalogEvent.LoadProducts)
     }
 
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
-        modifier = Modifier
-            .fillMaxSize()
-            .background(CatalogBackground),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 24.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            Text(
-                text = "Shopping",
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 14.dp),
-                color = Color.White,
-                fontSize = 26.sp,
-                fontWeight = FontWeight.Medium,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-            )
+    LaunchedEffect(uiState.addToCartError) {
+        uiState.addToCartError?.let { error ->
+            snackbarHostState.showSnackbar(error)
+            viewModel.onEvent(CatalogEvent.ClearAddToCartError)
         }
+    }
 
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            CategorySelector(
-                categories = listOf("All") + uiState.categories,
-                selectedCategory = uiState.selectedCategory,
-                onCategorySelected = { category ->
-                    viewModel.onEvent(
-                        CatalogEvent.SelectCategory(
-                            category = category.takeUnless { it == "All" }
-                        )
-                    )
-                }
-            )
-        }
-
-        if (catalogState.isLoading && catalogState.data.isEmpty()) {
+    Scaffold(
+        containerColor = CatalogBackground,
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { contentPadding ->
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            modifier = Modifier
+                .fillMaxSize()
+                .background(CatalogBackground)
+                .padding(contentPadding),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 24.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 72.dp),
+                        .padding(bottom = 14.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = CatalogAccentColor)
-                }
-            }
-        } else if (catalogState.errorMessage.isNotBlank() && catalogState.data.isEmpty()) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 48.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
                     Text(
-                        text = catalogState.errorMessage,
+                        text = "Shopping",
                         color = Color.White,
-                        style = MaterialTheme.typography.bodyMedium
+                        fontSize = 26.sp,
+                        fontWeight = FontWeight.Medium
                     )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Button(
-                        onClick = { viewModel.onEvent(CatalogEvent.Retry) },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = CatalogAccentColor,
-                            contentColor = CatalogBackground
-                        )
+                    Surface(
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .clickable(onClick = onCartClick),
+                        shape = CircleShape,
+                        color = ProductCardColor
                     ) {
-                        Text("Retry")
+                        Box(
+                            modifier = Modifier.size(48.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(text = "🛍️", fontSize = 23.sp)
+                            Surface(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(top = 1.dp, end = 1.dp),
+                                shape = CircleShape,
+                                color = CatalogAccentColor,
+                                contentColor = CatalogBackground
+                            ) {
+                                Text(
+                                    text = uiState.cartItemCount.toString(),
+                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
                     }
                 }
             }
-        } else if (uiState.filteredProducts.isEmpty()) {
+
             item(span = { GridItemSpan(maxLineSpan) }) {
-                Text(
-                    text = "No products found",
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 48.dp),
-                    color = Color.White,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                )
-            }
-        } else {
-            items(uiState.filteredProducts, key = { it.id }) { product ->
-                ProductCard(
-                    title = product.title,
-                    category = product.category,
-                    price = product.price.toString(),
-                    onAddClick = {
-                        viewModel.onEvent(CatalogEvent.AddToCartClicked(product))
-                        onAddToCart(product.id)
-                    },
-                    onClick = {
-                        viewModel.onEvent(CatalogEvent.ProductClicked(product.id.toLong()))
-                        onProductClick(product.id.toLong())
+                CategorySelector(
+                    categories = listOf("All") + uiState.categories,
+                    selectedCategory = uiState.selectedCategory,
+                    onCategorySelected = { category ->
+                        viewModel.onEvent(
+                            CatalogEvent.SelectCategory(
+                                category = category.takeUnless { it == "All" }
+                            )
+                        )
                     }
                 )
+            }
+
+            if (catalogState.isLoading && catalogState.data.isEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 72.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(color = CatalogAccentColor)
+                    }
+                }
+            } else if (catalogState.errorMessage.isNotBlank() && catalogState.data.isEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 48.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = catalogState.errorMessage,
+                            color = Color.White,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Button(
+                            onClick = { viewModel.onEvent(CatalogEvent.Retry) },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = CatalogAccentColor,
+                                contentColor = CatalogBackground,
+                                disabledContainerColor = CatalogAccentColor,
+                                disabledContentColor = CatalogBackground
+                            )
+                        ) {
+                            Text("Retry")
+                        }
+                    }
+                }
+            } else if (uiState.filteredProducts.isEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Text(
+                        text = "No products found",
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 48.dp),
+                        color = Color.White,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                }
+            } else {
+                items(uiState.filteredProducts, key = { it.id }) { product ->
+                    ProductCard(
+                        title = product.title,
+                        category = product.category,
+                        price = product.price.toString(),
+                        isAddingToCart = product.id in uiState.addingToCartProductIds,
+                        isAddedToCart = product.id in uiState.addedToCartProductIds,
+                        onAddClick = {
+                            viewModel.onEvent(
+                                CatalogEvent.AddToCartClicked(
+                                    userId = cartUserId,
+                                    productId = product.id
+                                )
+                            )
+                        },
+                        onClick = {
+                            viewModel.onEvent(CatalogEvent.ProductClicked(product.id.toLong()))
+                            onProductClick(product.id.toLong())
+                        }
+                    )
+                }
             }
         }
     }
@@ -199,6 +259,8 @@ private fun ProductCard(
     title: String,
     category: String,
     price: String,
+    isAddingToCart: Boolean,
+    isAddedToCart: Boolean,
     onAddClick: () -> Unit,
     onClick: () -> Unit
 ) {
@@ -262,15 +324,25 @@ private fun ProductCard(
             )
             Button(
                 onClick = onAddClick,
+                enabled = !isAddingToCart && !isAddedToCart,
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                 modifier = Modifier.height(38.dp),
                 shape = RoundedCornerShape(50),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = CatalogAccentColor,
-                    contentColor = CatalogBackground
+                    contentColor = CatalogBackground,
+                    disabledContainerColor = CatalogAccentColor,
+                    disabledContentColor = CatalogBackground
                 )
             ) {
-                Text("+ Add", maxLines = 1)
+                Text(
+                    text = when {
+                        isAddingToCart -> "Adding..."
+                        isAddedToCart -> "Added"
+                        else -> "+ Add"
+                    },
+                    maxLines = 1
+                )
             }
         }
     }

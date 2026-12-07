@@ -5,14 +5,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.codeturtle.shoppingapp.common.utils.Resource
+import com.codeturtle.shoppingapp.common.utils.CartSessionStore
+import com.codeturtle.shoppingapp.features.cart.add_cart.data.model.CartProductRequest
+import com.codeturtle.shoppingapp.features.cart.add_cart.data.model.CartRequest
+import com.codeturtle.shoppingapp.features.cart.add_cart.domain.usecase.PostCartUseCase
 import com.codeturtle.shoppingapp.features.products.getAllProducts.domain.model.ProductsItem
 import com.codeturtle.shoppingapp.features.products.getAllProducts.domain.use_case.GetAllProductsUseCase
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 class GetAllProductsViewModel(
-    private val getAllProductsUseCase: GetAllProductsUseCase
+    private val getAllProductsUseCase: GetAllProductsUseCase,
+    private val postCartUseCase: PostCartUseCase,
+    private val cartSessionStore: CartSessionStore
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CatalogUiState())
@@ -20,6 +27,17 @@ class GetAllProductsViewModel(
 
     private val _catalogState = mutableStateOf(CatalogState())
     val catalogState: State<CatalogState> = _catalogState
+
+    init {
+        viewModelScope.launch {
+            cartSessionStore.items.collect { items ->
+                _uiState.value = _uiState.value.copy(
+                    addedToCartProductIds = items.mapTo(mutableSetOf()) { it.productId },
+                    cartItemCount = items.sumOf { it.quantity }
+                )
+            }
+        }
+    }
 
     fun onEvent(event: CatalogEvent) {
         when (event) {
@@ -42,9 +60,48 @@ class GetAllProductsViewModel(
                 updateFilteredProducts()
             }
 
+            is CatalogEvent.AddToCartClicked -> addToCart(event.productId, event.userId)
+            CatalogEvent.ClearAddToCartError ->
+                _uiState.value = _uiState.value.copy(addToCartError = null)
+
             is CatalogEvent.ProductClicked,
-            is CatalogEvent.AddToCartClicked,
             is CatalogEvent.ToggleFavorite -> Unit
+        }
+    }
+
+    private fun addToCart(productId: Int, userId: Int) {
+        val currentState = _uiState.value
+        if (productId in currentState.addedToCartProductIds ||
+            productId in currentState.addingToCartProductIds
+        ) {
+            return
+        }
+
+        _uiState.value = currentState.copy(
+            addingToCartProductIds = currentState.addingToCartProductIds + productId,
+            addToCartError = null
+        )
+
+        viewModelScope.launch {
+            val request = CartRequest(
+                userId = userId,
+                products = listOf(CartProductRequest(productId = productId, quantity = 1))
+            )
+            postCartUseCase(request).collect { result ->
+                when (result) {
+                    Resource.Loading -> Unit
+                    is Resource.Success -> cartSessionStore.add(productId, 1)
+                    is Resource.Error -> {
+                        _uiState.value = _uiState.value.copy(
+                            addingToCartProductIds = _uiState.value.addingToCartProductIds - productId,
+                            addToCartError = result.errorMessage ?: "Failed to add item to cart"
+                        )
+                    }
+                }
+            }
+            _uiState.value = _uiState.value.copy(
+                addingToCartProductIds = _uiState.value.addingToCartProductIds - productId
+            )
         }
     }
 
