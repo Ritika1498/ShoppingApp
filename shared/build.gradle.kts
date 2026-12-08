@@ -18,6 +18,9 @@ kotlin {
             baseName = "Shared"
             isStatic = true
         }
+        iosTarget.compilations.getByName("main").cinterops.create("CommonCrypto") {
+            defFile(project.file("src/nativeInterop/cinterop/CommonCrypto.def"))
+        }
     }
     android {
        namespace = "com.codeturtle.shoppingapp.shared"
@@ -42,6 +45,7 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.compose.uiTooling)
+            implementation(libs.androidx.datastore.preferences)
 
             implementation(libs.ktor.client.okhttp)
 
@@ -57,6 +61,7 @@ kotlin {
 
         }
         commonMain.dependencies {
+            implementation(libs.androidx.datastore.preferences.core)
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)

@@ -42,6 +42,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -51,13 +52,15 @@ private val LoginAccent = Color(0xFFFFC400)
 
 @Composable
 fun LoginScreen(
-    onLoginSuccess: (String) -> Unit,
+    onLoginSuccess: () -> Unit,
     viewModel: LoginViewModel = koinViewModel()
 ) {
     val uiState = viewModel.uiState.collectAsStateWithLifecycle()
     val loginResponse = viewModel.loginResponse.value
     val responseEvent = viewModel.responseEvent.collectAsState(initial = null)
     val scope = rememberCoroutineScope()
+    var token: String = ""
+
 
     responseEvent.value.let { it ->
         when(it){
@@ -71,10 +74,10 @@ fun LoginScreen(
                 else if (loginResponse.errorMessage.isNotBlank()) {
                     Text(text = "Invalid credentials", Modifier.size(20.dp))
                 }
-                else if (loginResponse.data != null) {
+                else if (loginResponse.isSuccess) {
                     LaunchedEffect(Unit) {
                         scope.launch {
-                            onLoginSuccess(loginResponse.data.token)
+                            onLoginSuccess()
                         }
                     }
                     Text(text = "Login Successful",

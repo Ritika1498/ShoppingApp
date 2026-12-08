@@ -15,8 +15,9 @@ import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 
 object HttpClientProvider {
+    fun create(tokenStorage: TokenStorage): HttpClient = HttpClient {
+        AuthInterceptor.install(this, tokenStorage)
 
-    val client = HttpClient {
         install(ContentNegotiation) {
             json(
                 Json {
@@ -34,6 +35,9 @@ object HttpClientProvider {
                 }
             }
             level = LogLevel.ALL
+            sanitizeHeader { header ->
+                header.equals("Authorization", ignoreCase = true)
+            }
         }
 
         install(HttpTimeout) {

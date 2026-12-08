@@ -2,28 +2,21 @@ package com.codeturtle.shoppingapp
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.navigation.Navigation
 import com.codeturtle.shoppingapp.authentication.login.data.di.loginDataModule
 import com.codeturtle.shoppingapp.authentication.login.domain.di.loginDomainModule
-import com.codeturtle.shoppingapp.authentication.login.presentation.LoginScreen
-import com.codeturtle.shoppingapp.authentication.login.presentation.loginPresentationModule
+import com.codeturtle.shoppingapp.authentication.login.presentation.di.loginPresentationModule
 import com.codeturtle.shoppingapp.common.di.networkModule
 import com.codeturtle.shoppingapp.common.di.cartSessionModule
+import com.codeturtle.shoppingapp.common.di.platformTokenStorageModule
+import com.codeturtle.shoppingapp.common.di.tokenStorageModule
 import com.codeturtle.shoppingapp.features.cart.get_all_carts.data.di.getAllCartsDataModule
 import com.codeturtle.shoppingapp.features.cart.get_all_carts.domain.di.getAllCartsDomainModule
-import com.codeturtle.shoppingapp.features.cart.get_all_carts.presentation.GetAllCartsScreen
 import com.codeturtle.shoppingapp.features.cart.get_all_carts.presentation.getAllCartsPresentationModule
 import com.codeturtle.shoppingapp.features.cart.add_cart.data.di.postCartDataModule
 import com.codeturtle.shoppingapp.features.cart.add_cart.domain.di.postCartDomainModule
 import com.codeturtle.shoppingapp.features.products.getAllProducts.data.di.getAllProductsDataModule
 import com.codeturtle.shoppingapp.features.products.getAllProducts.domain.di.getAllProductsDomainModule
-import com.codeturtle.shoppingapp.features.products.getAllProducts.presentation.GetAllProductsScreen
 import com.codeturtle.shoppingapp.features.products.getAllProducts.presentation.getAllProductsPresentationModule
-import com.codeturtle.shoppingapp.features.products.singleProduct.presentation.SingleProductScreen
 import com.codeturtle.shoppingapp.features.products.singleProduct.data.di.singleProductsModule
 import com.codeturtle.shoppingapp.features.products.singleProduct.domain.di.singleProductsDomainModule
 import com.codeturtle.shoppingapp.features.products.singleProduct.presentation.singleProductPresentationModule
@@ -32,8 +25,11 @@ import org.koin.compose.KoinApplication
 
 @Composable
 fun App() {
+    val platformTokenModule = platformTokenStorageModule()
     KoinApplication(application = {
         modules(
+            platformTokenModule,
+            tokenStorageModule,
             networkModule,
             loginDataModule,
             loginDomainModule,

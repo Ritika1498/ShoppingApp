@@ -7,16 +7,17 @@ import androidx.lifecycle.viewModelScope
 import com.codeturtle.shoppingapp.authentication.login.data.model.LoginRequest
 import com.codeturtle.shoppingapp.authentication.login.domain.usecase.LoginUseCase
 import com.codeturtle.shoppingapp.common.utils.Resource
+import com.codeturtle.shoppingapp.common.utils.TokenStorage
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 class LoginViewModel(
-    private val useCase: LoginUseCase
+    private val useCase: LoginUseCase,
+    private val tokenStorage: TokenStorage
 ) : ViewModel() {
 
 
@@ -58,22 +59,39 @@ class LoginViewModel(
     }
 
     private fun loginUser(request: LoginRequest) = viewModelScope.launch {
-        useCase(request).onEach {
-            when (it) {
+        useCase(request).collect { result ->
+            when (result) {
                 Resource.Loading -> {
                     _loginResponse.value = LoginState(isLoading = true)
                 }
 
                 is Resource.Error -> {
-                    _loginResponse.value = LoginState(errorMessage = it.errorMessage.orEmpty())
+                    _loginResponse.value = LoginState(errorMessage = result.errorMessage.orEmpty())
                 }
-
 
                 is Resource.Success -> {
-                    _loginResponse.value = LoginState(data = it.data)
+                    val response = result.data
+                    if (response == null) {
+                        _loginResponse.value = LoginState(
+                            errorMessage = "Login response did not contain a token"
+                        )
+                    } else {
+                        try {
+                            tokenStorage.saveToken(response.token)
+                            println("saved successfully:${tokenStorage.getToken()}")
+                            _loginResponse.value = LoginState(isSuccess = true)
+                        } catch (exception: CancellationException) {
+                            throw exception
+                        } catch (exception: Exception) {
+                            _loginResponse.value = LoginState(
+                                errorMessage = exception.message
+                                    ?: "Unable to securely save login token"
+                            )
+                        }
+                    }
                 }
             }
-        }.launchIn(viewModelScope)
+        }
     }
 
 }
