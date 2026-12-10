@@ -9,5 +9,5 @@ import org.koin.dsl.module
 
 val getAllProductsDataModule = module {
     single<GetAllProductsApi> { GetAllProductsApiImpl(get<HttpClient>()) }
-    single<GetAllProductsRepository> { GetAllProductsRepositoryImpl(get()) }
+    single<GetAllProductsRepository> { GetAllProductsRepositoryImpl(get(), get()) }
 }

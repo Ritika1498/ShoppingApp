@@ -62,6 +62,7 @@ fun GetAllProductsScreen(
 
     LaunchedEffect(viewModel) {
         viewModel.onEvent(CatalogEvent.LoadProducts)
+        viewModel.onEvent(CatalogEvent.LoadCart(cartUserId))
     }
 
     LaunchedEffect(uiState.addToCartError) {

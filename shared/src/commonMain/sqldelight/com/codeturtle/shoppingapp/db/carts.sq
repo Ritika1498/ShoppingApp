@@ -1,0 +1,41 @@
+CREATE TABLE LocalCartItem (
+    userId INTEGER NOT NULL,
+    productId INTEGER NOT NULL,
+    quantity INTEGER NOT NULL,
+    isPending INTEGER NOT NULL DEFAULT 1,
+    PRIMARY KEY (userId, productId)
+);
+
+selectCartItems:
+SELECT userId, productId, quantity, isPending
+FROM LocalCartItem
+WHERE userId = ?
+ORDER BY productId;
+
+selectPendingCartItems:
+SELECT userId, productId, quantity, isPending
+FROM LocalCartItem
+WHERE userId = ? AND isPending = 1
+ORDER BY productId;
+
+insertOrReplaceCartItem:
+INSERT OR REPLACE INTO LocalCartItem(userId, productId, quantity, isPending)
+VALUES (?, ?, ?, 1);
+
+setCartItemQuantity:
+UPDATE LocalCartItem
+SET quantity = ?, isPending = 1
+WHERE userId = ? AND productId = ?;
+
+deleteCartItem:
+DELETE FROM LocalCartItem
+WHERE userId = ? AND productId = ?;
+
+clearCartItems:
+DELETE FROM LocalCartItem
+WHERE userId = ?;
+
+markCartItemSynced:
+UPDATE LocalCartItem
+SET isPending = 0
+WHERE userId = ? AND productId = ?;

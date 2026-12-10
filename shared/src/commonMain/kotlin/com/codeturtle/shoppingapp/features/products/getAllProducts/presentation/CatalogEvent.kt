@@ -5,6 +5,7 @@ import com.codeturtle.shoppingapp.features.products.getAllProducts.domain.model.
 sealed interface CatalogEvent {
     // Data loading & refresh
     data object LoadProducts : CatalogEvent
+    data class LoadCart(val userId: Int) : CatalogEvent
     data object RefreshProducts : CatalogEvent
     data object Retry : CatalogEvent
 

@@ -6,9 +6,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.codeturtle.shoppingapp.common.utils.Resource
 import com.codeturtle.shoppingapp.common.utils.CartSessionStore
-import com.codeturtle.shoppingapp.features.cart.add_cart.data.model.CartProductRequest
-import com.codeturtle.shoppingapp.features.cart.add_cart.data.model.CartRequest
-import com.codeturtle.shoppingapp.features.cart.add_cart.domain.usecase.PostCartUseCase
+import com.codeturtle.shoppingapp.common.utils.CartSessionItem
+import com.codeturtle.shoppingapp.features.cart.add_cart.domain.usecase.LocalCartUseCase
 import com.codeturtle.shoppingapp.features.products.getAllProducts.domain.model.ProductsItem
 import com.codeturtle.shoppingapp.features.products.getAllProducts.domain.use_case.GetAllProductsUseCase
 import kotlinx.coroutines.flow.collect
@@ -18,8 +17,8 @@ import kotlinx.coroutines.launch
 
 class GetAllProductsViewModel(
     private val getAllProductsUseCase: GetAllProductsUseCase,
-    private val postCartUseCase: PostCartUseCase,
-    private val cartSessionStore: CartSessionStore
+    private val cartSessionStore: CartSessionStore,
+    private val localCartUseCase: LocalCartUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CatalogUiState())
@@ -44,6 +43,7 @@ class GetAllProductsViewModel(
             CatalogEvent.LoadProducts,
             CatalogEvent.RefreshProducts,
             CatalogEvent.Retry -> loadProducts()
+            is CatalogEvent.LoadCart -> loadCart(event.userId)
 
             is CatalogEvent.SelectCategory -> {
                 _uiState.value = _uiState.value.copy(selectedCategory = event.category)
@@ -83,25 +83,37 @@ class GetAllProductsViewModel(
         )
 
         viewModelScope.launch {
-            val request = CartRequest(
-                userId = userId,
-                products = listOf(CartProductRequest(productId = productId, quantity = 1))
-            )
-            postCartUseCase(request).collect { result ->
-                when (result) {
-                    Resource.Loading -> Unit
-                    is Resource.Success -> cartSessionStore.add(productId, 1)
-                    is Resource.Error -> {
-                        _uiState.value = _uiState.value.copy(
-                            addingToCartProductIds = _uiState.value.addingToCartProductIds - productId,
-                            addToCartError = result.errorMessage ?: "Failed to add item to cart"
-                        )
-                    }
-                }
+            try {
+                localCartUseCase.addItem(userId, productId, 1)
+                cartSessionStore.add(productId, 1)
+            } catch (exception: kotlinx.coroutines.CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    addToCartError = exception.message ?: "Failed to save item to cart"
+                )
+            } finally {
+                _uiState.value = _uiState.value.copy(
+                    addingToCartProductIds = _uiState.value.addingToCartProductIds - productId
+                )
             }
-            _uiState.value = _uiState.value.copy(
-                addingToCartProductIds = _uiState.value.addingToCartProductIds - productId
-            )
+        }
+    }
+
+    private fun loadCart(userId: Int) {
+        viewModelScope.launch {
+            try {
+                val items = localCartUseCase.getItems(userId)
+                cartSessionStore.replace(
+                    items.map { CartSessionItem(it.productId, it.quantity) }
+                )
+            } catch (exception: kotlinx.coroutines.CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    addToCartError = exception.message ?: "Failed to load saved cart"
+                )
+            }
         }
     }
 

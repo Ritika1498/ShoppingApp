@@ -2,7 +2,7 @@ package com.codeturtle.shoppingapp.features.cart.get_all_carts.presentation
 
 sealed interface CartEvent {
     // Fetching
-    data object LoadCart : CartEvent
+    data class LoadCart(val userId: Int) : CartEvent
     data object RefreshCart : CartEvent
     data object Retry : CartEvent
 

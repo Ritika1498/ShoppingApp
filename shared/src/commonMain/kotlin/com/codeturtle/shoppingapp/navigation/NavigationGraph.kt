@@ -18,13 +18,20 @@ fun NavigationGraph(cartUserId: Int = 1) {
 
     NavHost(
         navController = navController,
-        startDestination = LoginRoute
+        startDestination = LaunchRoute
     ) {
+        composable<LaunchRoute> {
+            LaunchScreen(
+                onLoginClick = { navController.navigate(LoginRoute) },
+                onProductsClick = { navController.navigate(ProductsRoute) }
+            )
+        }
+
         composable<LoginRoute> {
             LoginScreen(
                 onLoginSuccess = {
                     navController.navigate(ProductsRoute) {
-                        popUpTo<LoginRoute> { inclusive = true }
+                        popUpTo<LaunchRoute> { inclusive = true }
                     }
                 }
             )
@@ -59,6 +66,7 @@ fun NavigationGraph(cartUserId: Int = 1) {
 
         composable<CartRoute> {
             GetAllCartsScreen(
+                userId = cartUserId,
                 onBack = { navController.popBackStack() },
                 onProductClick = { id ->
                     navController.navigate(ProductDetailsRoute(id.toInt()))

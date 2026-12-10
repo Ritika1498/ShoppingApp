@@ -4,4 +4,5 @@ import com.codeturtle.shoppingapp.features.products.getAllProducts.domain.model.
 
 interface GetAllProductsRepository {
     suspend fun getAllProducts(): Products
+    suspend fun syncProducts(): Products
 }

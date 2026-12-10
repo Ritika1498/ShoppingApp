@@ -6,9 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.codeturtle.shoppingapp.common.utils.CartSessionStore
 import com.codeturtle.shoppingapp.common.utils.Resource
-import com.codeturtle.shoppingapp.features.cart.add_cart.data.model.CartProductRequest
-import com.codeturtle.shoppingapp.features.cart.add_cart.data.model.CartRequest
-import com.codeturtle.shoppingapp.features.cart.add_cart.domain.usecase.PostCartUseCase
+import com.codeturtle.shoppingapp.features.cart.add_cart.domain.usecase.LocalCartUseCase
 import com.codeturtle.shoppingapp.features.products.singleProduct.domain.usecase.SingleProductsUseCase
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,8 +15,8 @@ import kotlinx.coroutines.launch
 
 class SingleProductViewModel(
     private val singleProductsUseCase: SingleProductsUseCase,
-    private val postCartUseCase: PostCartUseCase,
-    private val cartSessionStore: CartSessionStore
+    private val cartSessionStore: CartSessionStore,
+    private val localCartUseCase: LocalCartUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SingleProductUiState())
@@ -68,31 +66,19 @@ class SingleProductViewModel(
         )
 
         viewModelScope.launch {
-            val request = CartRequest(
-                userId = userId,
-                products = listOf(
-                    CartProductRequest(
-                        productId = product.id,
-                        quantity = quantity
-                    )
+            try {
+                localCartUseCase.addItem(userId, product.id, quantity)
+                cartSessionStore.add(product.id, quantity)
+                _uiState.value = _uiState.value.copy(addedToCart = true)
+            } catch (exception: kotlinx.coroutines.CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    addToCartError = exception.message ?: "Failed to save item to cart"
                 )
-            )
-            postCartUseCase(request).collect { result ->
-                when (result) {
-                    Resource.Loading -> Unit
-                    is Resource.Success -> {
-                        cartSessionStore.add(product.id, quantity)
-                        _uiState.value = _uiState.value.copy(addedToCart = true)
-                    }
-
-                    is Resource.Error -> {
-                        _uiState.value = _uiState.value.copy(
-                            addToCartError = result.errorMessage ?: "Failed to add item to cart"
-                        )
-                    }
-                }
+            } finally {
+                _uiState.value = _uiState.value.copy(isAddingToCart = false)
             }
-            _uiState.value = _uiState.value.copy(isAddingToCart = false)
         }
     }
 

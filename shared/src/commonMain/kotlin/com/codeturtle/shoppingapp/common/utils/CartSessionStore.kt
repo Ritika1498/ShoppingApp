@@ -13,6 +13,10 @@ class CartSessionStore {
     private val _items = MutableStateFlow<List<CartSessionItem>>(emptyList())
     val items: StateFlow<List<CartSessionItem>> = _items.asStateFlow()
 
+    fun replace(items: List<CartSessionItem>) {
+        _items.value = items
+    }
+
     fun add(productId: Int, quantity: Int) {
         val existingItem = _items.value.firstOrNull { it.productId == productId }
         _items.value = if (existingItem == null) {

@@ -47,6 +47,7 @@ private val CartTealColor = Color(0xFF20B9B8)
 @Composable
 fun GetAllCartsScreen(
     viewModel: GetAllCartsViewModel = koinViewModel(),
+    userId: Int = 1,
     onBack: () -> Unit = {},
     onProductClick: (Long) -> Unit = {},
     onCheckout: () -> Unit = {}
@@ -54,8 +55,8 @@ fun GetAllCartsScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val cartState by viewModel.cartState.collectAsStateWithLifecycle()
 
-    LaunchedEffect(viewModel) {
-        viewModel.onEvent(CartEvent.LoadCart)
+    LaunchedEffect(viewModel, userId) {
+        viewModel.onEvent(CartEvent.LoadCart(userId))
     }
 
     Scaffold(

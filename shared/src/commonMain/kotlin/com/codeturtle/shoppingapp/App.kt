@@ -8,6 +8,8 @@ import com.codeturtle.shoppingapp.authentication.login.presentation.di.loginPres
 import com.codeturtle.shoppingapp.common.di.networkModule
 import com.codeturtle.shoppingapp.common.di.cartSessionModule
 import com.codeturtle.shoppingapp.common.di.platformTokenStorageModule
+import com.codeturtle.shoppingapp.common.di.platformDatabaseModule
+import com.codeturtle.shoppingapp.common.di.databaseModule
 import com.codeturtle.shoppingapp.common.di.tokenStorageModule
 import com.codeturtle.shoppingapp.features.cart.get_all_carts.data.di.getAllCartsDataModule
 import com.codeturtle.shoppingapp.features.cart.get_all_carts.domain.di.getAllCartsDomainModule
@@ -21,14 +23,18 @@ import com.codeturtle.shoppingapp.features.products.singleProduct.data.di.single
 import com.codeturtle.shoppingapp.features.products.singleProduct.domain.di.singleProductsDomainModule
 import com.codeturtle.shoppingapp.features.products.singleProduct.presentation.singleProductPresentationModule
 import com.codeturtle.shoppingapp.navigation.NavigationGraph
+import com.codeturtle.shoppingapp.navigation.launchPresentationModule
 import org.koin.compose.KoinApplication
 
 @Composable
 fun App() {
     val platformTokenModule = platformTokenStorageModule()
+    val platformDbModule = platformDatabaseModule()
     KoinApplication(application = {
         modules(
             platformTokenModule,
+            platformDbModule,
+            databaseModule,
             tokenStorageModule,
             networkModule,
             loginDataModule,
@@ -45,7 +51,8 @@ fun App() {
             getAllCartsPresentationModule,
             postCartDataModule,
             postCartDomainModule,
-            cartSessionModule
+            cartSessionModule,
+            launchPresentationModule
         )
     }) {
         MaterialTheme {

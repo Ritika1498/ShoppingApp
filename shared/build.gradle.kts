@@ -101,6 +101,14 @@ kotlin {
     }
 }
 
+sqldelight {
+    databases {
+        create("ShoppingDatabase") {
+            packageName.set("com.codeturtle.shoppingapp.db")
+        }
+    }
+}
+
 dependencies {
     androidRuntimeClasspath(libs.compose.uiTooling)
 }
